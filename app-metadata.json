@@ -1,8 +1,8 @@
 {
   "name": "motion.tools (Antragsgrün)",
   "source": "https://motion.tools/",
-  "docker_image": "tobiashoessl/antragsgruen:latest",
-  "version": "latest",
+  "docker_image": "tobiashoessl/antragsgruen:4.18.1-full",
+  "version": "4.18.1-full",
   "repository": "https://github.com/waskevin/tnas-app-motion-tools-antragsgr-n",
   "architectures": [
     "linux/amd64",
@@ -10,3 +10,4 @@
   ],
   "submission_status": "not_submitted"
 }
+
