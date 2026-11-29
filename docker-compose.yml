@@ -1,6 +1,98 @@
+volumes:
+  motion_mysql_data:
+  motion_config:
+
 services:
-  motion-tools-antragsgr-n:
-    image: tobiashoessl/antragsgruen:latest
+  motion-web:
+    image: tobiashoessl/antragsgruen:4.18.1-full
     restart: unless-stopped
+    ports:
+      - "10054:80"
+    volumes:
+      - motion_config:/var/www/html/config
     environment:
+      APP_DOMAIN: localhost:10054
+      APP_PROTOCOL: http
+      SITE_SUBDOMAIN: std
+      DB_HOST: motion-mysql
+      DB_NAME: antragsgruen
+      DB_USER: root
+      DB_PASSWORD: change-this-db-password-before-production
+      REDIS_HOST: motion-redis
+      MAILER_DISABLED: "true"
+      MAIL_FROM_EMAIL: noreply@example.org
+      MAIL_FROM_NAME: Motion Tools
+      RANDOM_SEED: change-this-random-seed-before-production
+      WEASYPRINT_PATH: /usr/bin/weasyprint
+      QPDF_PATH: /usr/bin/qpdf
+      IMAGE_MAGICK_PATH: /usr/bin/convert
+      BACKGROUND_JOBS_NOTIFICATIONS: "true"
       TZ: Asia/Shanghai
+    depends_on:
+      motion-mysql:
+        condition: service_healthy
+      motion-redis:
+        condition: service_started
+
+  motion-worker:
+    image: tobiashoessl/antragsgruen:4.18.1-full
+    restart: unless-stopped
+    command: ["/var/www/html/yii", "background-job/run"]
+    volumes:
+      - motion_config:/var/www/html/config
+    environment:
+      APP_DOMAIN: localhost:10054
+      APP_PROTOCOL: http
+      SITE_SUBDOMAIN: std
+      DB_HOST: motion-mysql
+      DB_NAME: antragsgruen
+      DB_USER: root
+      DB_PASSWORD: change-this-db-password-before-production
+      REDIS_HOST: motion-redis
+      MAILER_DISABLED: "true"
+      RANDOM_SEED: change-this-random-seed-before-production
+      BACKGROUND_JOBS_NOTIFICATIONS: "true"
+      TZ: Asia/Shanghai
+    depends_on:
+      motion-mysql:
+        condition: service_healthy
+      motion-web:
+        condition: service_started
+
+  motion-cron:
+    image: tobiashoessl/antragsgruen:4.18.1-full
+    restart: unless-stopped
+    command: ["sh", "-c", "while true; do /var/www/html/yii background-job/cleanup; sleep 86400; done"]
+    volumes:
+      - motion_config:/var/www/html/config
+    environment:
+      DB_HOST: motion-mysql
+      DB_NAME: antragsgruen
+      DB_USER: root
+      DB_PASSWORD: change-this-db-password-before-production
+      TZ: Asia/Shanghai
+    depends_on:
+      motion-mysql:
+        condition: service_healthy
+
+  motion-mysql:
+    image: mariadb:11
+    restart: unless-stopped
+    command: ["--max_allowed_packet=33554432"]
+    environment:
+      MARIADB_DATABASE: antragsgruen
+      MARIADB_ROOT_PASSWORD: change-this-db-password-before-production
+      TZ: Asia/Shanghai
+    volumes:
+      - motion_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 10s
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  motion-redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
