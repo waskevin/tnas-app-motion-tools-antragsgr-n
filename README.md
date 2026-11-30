@@ -1,6 +1,5 @@
 # motion.tools (Antragsgrün) for TerraMaster TOS
 
-
 ## 应用信息
 
 - 上游项目：https://motion.tools/
@@ -18,8 +17,6 @@ docker compose up -d
 生产部署前请替换 Compose 中的数据库密码和随机种子；本仓库不包含真实凭据。
 
 请按上游文档配置持久化目录和端口；仓库不包含密码、令牌或私钥。
-
-## 状态
 
 ## 应用简介
 
